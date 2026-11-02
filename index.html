@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동작복지카 도착 안내</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sans: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', Consolas, 'Courier New', monospace;
+    --panel: rgba(34, 36, 40, 0.7);
+    --panel-line: rgba(255, 255, 255, 0.18);
+    --text: #F2EDE4;
+    --text-2: #C2BCB0;
+    --dim: #9A948A;
+    --amber: #F2B134;
+    --green: #5FD68B;
+  }
+  body.w-clear { --sky-top: #86CBEE; --sky-bottom: #CFEBF8; --ink: #10202B; --ink-2: #2B4352; --cloud-a: #FFFFFF; --cloud-b: #FFFFFF; --grass: #BFDDA0; --walk: #D9D4CA; --road: #5E6268; --dash: #F2EDE4; }
+  body.w-cloudy { --sky-top: #B9C4CE; --sky-bottom: #E2E6EA; --ink: #10181E; --ink-2: #2C3740; --cloud-a: #F4F6F8; --cloud-b: #D5DCE2; --grass: #B4CDA0; --walk: #D3CEC5; --road: #5A5E64; --dash: #EDE8DF; }
+  body.w-rain { --sky-top: #7F92A1; --sky-bottom: #B8C4CD; --ink: #0E171E; --ink-2: #22313C; --cloud-a: #6E7C88; --cloud-b: #8593A0; --grass: #9DB892; --walk: #C6C1B8; --road: #4C5057; --dash: #E6E1D8; }
+  body.w-snow { --sky-top: #B7C3CE; --sky-bottom: #E9EEF2; --ink: #10181E; --ink-2: #2C3740; --cloud-a: #D9E0E6; --cloud-b: #E6EBEF; --grass: #F3F6F8; --walk: #E2E6EA; --road: #6A6E74; --dash: #E6E1D8; }
+
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: var(--sky-bottom); font-family: var(--sans); cursor: none; }
+  body.test { cursor: auto; }
+
+  #stage {
+    position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden;
+    transform: translate(-50%, -50%) scale(var(--scale, 1));
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 78%);
+    color: var(--ink);
+    transition: background 1s;
+  }
+  .abs { position: absolute; }
+
+  /* 하늘 */
+  #sun { left: 1350px; top: 34px; width: 140px; height: 140px; border-radius: 999px; background: #FFD34E; box-shadow: 0 0 0 26px rgba(255, 211, 78, 0.28); display: none; }
+  body.w-clear #sun { display: block; }
+  .cloud { position: absolute; }
+  .cloud i { position: absolute; display: block; border-radius: 999px; background: var(--cloud-a); }
+  .cloud.b i { background: var(--cloud-b); }
+  .wx-layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; pointer-events: none; }
+  body.w-rain #rain { display: block; }
+  body.w-snow #snowA, body.w-snow #snowB, body.w-snow #snowEdge { display: block; }
+  #rain { background-image: repeating-linear-gradient(100deg, rgba(255,255,255,0) 0 34px, rgba(255,255,255,.55) 34px 36px, rgba(255,255,255,0) 36px 70px); background-size: 70px 400px; animation: rain .6s linear infinite; }
+  #snowA { background-image: radial-gradient(circle, #FFFFFF 0 4px, rgba(255,255,255,0) 5px); background-size: 120px 120px; animation: snowA 6s linear infinite; }
+  #snowB { background-image: radial-gradient(circle, rgba(255,255,255,.85) 0 2.5px, rgba(255,255,255,0) 3.5px); background-size: 80px 100px; animation: snowB 9s linear infinite; }
+  #haze { left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(214, 190, 120, 0.28); opacity: 0; transition: opacity 1s; pointer-events: none; }
+  body.dust #haze { opacity: 1; }
+
+  /* 이름 · 시계 · 날씨 */
+  #brand { left: 72px; top: 28px; display: flex; flex-direction: column; gap: 6px; }
+  #brand .row { display: flex; align-items: baseline; gap: 18px; }
+  #brandName { font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: 1px; }
+  #brandSub { font-size: 26px; font-weight: 500; color: var(--ink-2); }
+  #clockAmpm { font-size: 60px; font-weight: 600; }
+  #clockHm { font-size: 150px; font-weight: 600; line-height: 1; font-family: var(--mono); letter-spacing: -6px; }
+  .colon { animation: colon 1s steps(1) infinite; }
+  #wx { right: 72px; top: 44px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  #wxMain { font-size: 76px; font-weight: 600; line-height: 1; }
+  #wxSub { font-size: 34px; font-weight: 500; color: var(--ink-2); }
+
+  /* 안내판 */
+  #board {
+    left: 72px; top: 244px; width: 1776px; height: 454px; box-sizing: border-box; padding: 20px 40px;
+    background: var(--panel); border: 2px solid var(--panel-line); border-radius: 10px;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    display: flex; flex-direction: column; color: var(--text);
+  }
+  .grid { display: grid; grid-template-columns: 600px 1fr 340px; gap: 40px; }
+  #heads { font-size: 24px; font-weight: 500; color: var(--text-2); letter-spacing: 3px; }
+  #row1 { align-items: baseline; padding-top: 12px; height: 160px; }
+  #row1.amber .tone { color: var(--amber); }
+  #row1.green .tone { color: var(--green); }
+  .time { display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+  .time > div { flex-shrink: 0; white-space: nowrap; }
+  #row1 .ampm { font-size: 56px; font-weight: 600; line-height: 1; }
+  #row1 .hm, #row1 .num { font-size: 160px; font-weight: 600; line-height: 1; font-family: var(--mono); letter-spacing: -8px; }
+  #row1 .unit { font-size: 72px; font-weight: 600; line-height: 1; }
+  #row1 .word { font-size: 160px; font-weight: 600; line-height: 1; }
+  #row1 .label { font-size: 88px; font-weight: 600; line-height: 1; }
+  .remain { display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }
+  .status { text-align: right; font-size: 56px; font-weight: 600; }
+  .status.gray { color: var(--text-2); }
+  .chip { display: inline-block; font-weight: 700; color: #121110; padding: 6px 26px; }
+  .chip.amber { background: var(--amber); }
+  .chip.green { background: var(--green); }
+  .blink { animation: blink 1.2s steps(1) infinite; }
+  #msg { font-size: 40px; font-weight: 500; padding-top: 12px; min-height: 52px; white-space: nowrap; }
+  #row1.amber ~ #msg.strong, #msg.amber { color: var(--amber); font-weight: 600; }
+  #msg.green { color: var(--green); font-weight: 600; }
+  .divider { height: 2px; background: rgba(255, 255, 255, 0.16); margin: 18px 0 16px; }
+  #row2 { align-items: baseline; height: 92px; }
+  #row2 .ampm { font-size: 40px; font-weight: 500; line-height: 1; }
+  #row2 .hm, #row2 .num { font-size: 92px; font-weight: 500; line-height: 1; font-family: var(--mono); letter-spacing: -4px; }
+  #row2 .unit { font-size: 44px; font-weight: 500; line-height: 1; }
+  #row2 .status { font-size: 36px; font-weight: 500; color: var(--text-2); }
+  #row2note { font-size: 44px; font-weight: 500; color: var(--text-2); height: 92px; display: none; align-items: center; }
+  #board.last #row2 { display: none; }
+  #board.last #row2note { display: flex; }
+
+  /* 정류장 장면 */
+  #grass { left: 0; top: 880px; width: 1920px; height: 55px; background: var(--grass); }
+  #walk { left: 0; top: 935px; width: 1920px; height: 20px; background: var(--walk); }
+  #road { left: 0; top: 955px; width: 1920px; height: 125px; background: var(--road); }
+  #snowEdge { left: 0; top: 955px; width: 1920px; height: 8px; background: #EEF2F5; display: none; }
+  #dash { left: 0; top: 984px; width: 1920px; height: 6px; background: repeating-linear-gradient(90deg, var(--dash) 0 60px, transparent 60px 120px); }
+  body.moving #dash { animation: dash 1.2s linear infinite; }
+  body.moving.fast #dash { animation-duration: .8s; }
+  #bus { left: 0; top: 862px; transform: translateX(2000px); transition: transform 1s linear, opacity .4s; opacity: 0; }
+  #bus.show { opacity: 1; }
+  #bus.instant { transition: none; }
+  #bus.leaving { transition: transform 3s ease-in; }
+  #bus img { display: block; height: 150px; }
+  body.moving #bus img { animation: bob .7s ease-in-out infinite; }
+  body.moving.fast #bus img { animation-duration: .5s; }
+  #carLabel { position: absolute; left: 110px; top: -40px; background: rgba(34, 36, 40, 0.85); color: var(--text); font-size: 26px; font-weight: 700; padding: 2px 12px; white-space: nowrap; }
+
+  /* 아래 띠 */
+  #footer {
+    left: 0; top: 1020px; width: 1920px; height: 60px; box-sizing: border-box; padding: 0 72px;
+    background: var(--panel); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    color: var(--text); display: flex; align-items: center; justify-content: space-between;
+  }
+  #timetable { display: flex; align-items: center; gap: 18px; font-size: 30px; font-weight: 500; font-family: var(--mono); }
+  #timetable .lbl { font-size: 26px; font-family: var(--sans); color: var(--text-2); }
+  #timetable .lbl.first { margin-right: 6px; }
+  #timetable .lbl.pm { margin-left: 8px; }
+  #timetable .past { color: var(--dim); }
+  #timetable .now { padding: 0 10px; font-weight: 600; color: #121110; background: var(--amber); }
+  #timetable .now.green { background: var(--green); }
+  #timetable .now.outline { color: var(--text); background: transparent; border: 2px solid var(--text); padding: 0 8px; }
+  #count { font-size: 26px; font-weight: 500; color: var(--text-2); }
+
+  /* 설정 열기 (오른쪽 아래 구석) */
+  #settingsLink { position: absolute; right: 0; bottom: 0; width: 180px; height: 140px; z-index: 10; }
+  #testBadge { display: none; position: absolute; left: 72px; top: 964px; z-index: 10; background: #121110; color: #F2B134; font-size: 24px; font-weight: 600; padding: 8px 18px; text-decoration: none; }
+  body.test #testBadge { display: block; }
+
+  @keyframes colon { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .2; } }
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .3; } }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes dash { from { background-position: 0 0; } to { background-position: 120px 0; } }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(80px); } }
+  @keyframes rain { from { background-position: 0 0; } to { background-position: -70px 400px; } }
+  @keyframes snowA { from { background-position: 0 0; } to { background-position: 60px 240px; } }
+  @keyframes snowB { from { background-position: 30px 40px; } to { background-position: -30px 340px; } }
+  .drift { animation: drift 40s ease-in-out infinite alternate; }
+
+  /* 움직임 줄이기: 버스 위치만 바뀝니다 */
+  body.calm .colon, body.calm .blink, body.calm .drift, body.calm #rain, body.calm #snowA, body.calm #snowB,
+  body.calm #dash, body.calm #bus img { animation: none !important; }
+</style>
+<script>window['설정'] = function (text) { window.__busSettingsText = String(text); };</script>
+<script src="settings.js"></script>
+<script src="common.js"></script>
+</head>
+<body class="w-clear">
+<div id="stage">
+  <div id="sun" class="abs"></div>
+
+  <div class="cloud a drift" style="left: 820px; top: 112px; width: 240px; height: 80px"><i style="left: 0; bottom: 0; width: 240px; height: 46px"></i><i style="left: 44px; bottom: 18px; width: 76px; height: 76px"></i><i style="left: 112px; bottom: 14px; width: 60px; height: 60px"></i></div>
+  <div class="cloud b drift" style="left: 1130px; top: 170px; width: 150px; height: 52px"><i style="left: 0; bottom: 0; width: 150px; height: 30px"></i><i style="left: 34px; bottom: 12px; width: 50px; height: 50px"></i></div>
+  <div class="cloud a drift" style="left: 240px; top: 400px; width: 320px; height: 147px"><i style="left: 0; bottom: 0; width: 320px; height: 96px"></i><i style="left: 57px; bottom: 48px; width: 102px; height: 102px"></i><i style="left: 147px; bottom: 32px; width: 83px; height: 83px"></i></div>
+  <div class="cloud b drift" style="left: 1180px; top: 320px; width: 280px; height: 128px"><i style="left: 0; bottom: 0; width: 280px; height: 84px"></i><i style="left: 50px; bottom: 42px; width: 89px; height: 89px"></i><i style="left: 128px; bottom: 28px; width: 72px; height: 72px"></i></div>
+  <div class="cloud a drift" style="left: 1560px; top: 560px; width: 220px; height: 101px"><i style="left: 0; bottom: 0; width: 220px; height: 66px"></i><i style="left: 39px; bottom: 33px; width: 70px; height: 70px"></i><i style="left: 101px; bottom: 22px; width: 57px; height: 57px"></i></div>
+
+  <div id="rain" class="wx-layer"></div>
+  <div id="snowB" class="wx-layer"></div>
+  <div id="snowA" class="wx-layer"></div>
+  <div id="haze" class="abs"></div>
+
+  <div id="brand" class="abs">
+    <div class="row">
+      <div id="brandName">동작복지카</div>
+      <div id="brandSub">어르신 · 장애인 · 임산부 등 교통약자를 위한 동작복지카</div>
+    </div>
+    <div class="row" style="gap: 20px">
+      <div id="clockAmpm">오후</div>
+      <div id="clockHm">1<span class="colon">:</span>35</div>
+    </div>
+  </div>
+
+  <div id="wx" class="abs">
+    <div id="wxMain"></div>
+    <div id="wxSub"></div>
+  </div>
+
+  <div id="board" class="abs">
+    <div id="heads" class="grid">
+      <div id="stopHead">흑석종합사회복지관 도착</div>
+      <div>남은 시간</div>
+      <div style="text-align: right">상태</div>
+    </div>
+    <div id="row1" class="grid">
+      <div id="r1time" class="time tone"></div>
+      <div id="r1remain" class="remain tone"></div>
+      <div id="r1status" class="status"></div>
+    </div>
+    <div id="msg"></div>
+    <div class="divider"></div>
+    <div id="row2" class="grid">
+      <div id="r2time" class="time"></div>
+      <div id="r2remain" class="remain"></div>
+      <div class="status">그다음 버스</div>
+    </div>
+    <div id="row2note"></div>
+  </div>
+
+  <div id="grass" class="abs"></div>
+  <div id="walk" class="abs"></div>
+  <div id="road" class="abs"></div>
+  <div id="snowEdge" class="abs"></div>
+  <div id="dash" class="abs"></div>
+
+  <img class="abs" src="img/welfare-center.png" alt="" style="left: 80px; top: 705px; height: 230px">
+  <img class="abs" src="img/bus-stop.png" alt="" style="left: 430px; top: 705px; height: 230px">
+  <img class="abs" src="img/grandma.png" alt="" style="left: 528px; top: 735px; height: 200px">
+  <img class="abs" src="img/grandpa.png" alt="" style="left: 612px; top: 739px; height: 196px">
+
+  <div id="bus" class="abs">
+    <div id="carLabel">동작복지카 4호</div>
+    <img src="img/bus.png" alt="">
+  </div>
+
+  <div id="footer" class="abs">
+    <div id="timetable"></div>
+    <div id="count"></div>
+  </div>
+
+  <a id="settingsLink" href="settings.html" aria-label="설정 열기"></a>
+  <a id="testBadge" href="settings.html"></a>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var B = window.Busboard;
+  var $ = function (id) { return document.getElementById(id); };
+  var body = document.body;
+
+  // ---------- 시험 보기 (?t=13:53&day=3&w=rain&dust=bad) ----------
+  var params = new URLSearchParams(location.search);
+  var testTime = params.get('t');
+  var isTest = !!testTime;
+  var offsetMs = 0;
+  if (isTest) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(testTime);
+    var base = new Date();
+    if (m) base.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+    var day = params.get('day');
+    if (day !== null && day !== '') {
+      var diff = (parseInt(day, 10) - base.getDay() + 7) % 7;
+      base.setDate(base.getDate() + diff);
+    }
+    offsetMs = base.getTime() - Date.now();
+    body.classList.add('test');
+  }
+  function now() { return new Date(Date.now() + offsetMs); }
+
+  // ---------- 설정 ----------
+  var loaded = B.loadSettings({ preview: isTest });
+  var S = loaded.settings;
+  if (loaded.fileErrors.length) console.warn('설정 파일 확인 필요:', loaded.fileErrors);
+  if (loaded.fileMissing) console.warn('settings.js를 읽지 못했습니다. 저장된 값이나 기본값을 씁니다.');
+  if (S.motion === 'calm') body.classList.add('calm');
+  $('stopHead').textContent = S.stop + ' 도착';
+  $('carLabel').textContent = S.car;
+  if (isTest) $('testBadge').textContent = '시험 보기 중 · 누르면 설정으로 돌아갑니다';
+
+  // ---------- 화면 크기 맞추기 ----------
+  function fit() {
+    var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    $('stage').style.setProperty('--scale', scale);
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  // ---------- 그리기 도우미 ----------
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function fill(node, children) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    children.forEach(function (c) { node.appendChild(c); });
+  }
+  function timeParts(min) {
+    var f = B.fmt12(min);
+    return [el('div', 'ampm', f.ampm), el('div', 'hm', f.hm)];
+  }
+  function remainParts(min) {
+    var r = B.splitRemain(min);
+    var out = [];
+    if (r.h) {
+      out.push(el('div', 'num', String(r.h)));
+      out.push(el('div', 'unit', r.m ? '시간' : '시간 후'));
+    }
+    if (r.m || !r.h) {
+      out.push(el('div', 'num', String(r.m)));
+      out.push(el('div', 'unit', '분 후'));
+    }
+    return out;
+  }
+  function remainWords(min) {
+    var r = B.splitRemain(min);
+    if (!r.h) return r.m + '분';
+    return r.h + '시간' + (r.m ? ' ' + r.m + '분' : '');
+  }
+
+  // ---------- 날씨 ----------
+  var WX_KEY = 'busboard.weather';
+  var weather = null;
+  var WX_LABEL = { clear: '맑음', cloudy: '흐림', rain: '비', snow: '눈' };
+  var DUST_LABEL = ['좋음', '보통', '나쁨', '매우 나쁨'];
+
+  function groupFromCode(c) {
+    if (c <= 2) return 'clear';
+    if (c === 3 || c === 45 || c === 48) return 'cloudy';
+    if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95) return 'rain';
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+    return 'cloudy';
+  }
+  // 환경부 기준 미세먼지(PM10) · 초미세먼지(PM2.5) 등급 중 나쁜 쪽
+  function dustGrade(pm10, pm25) {
+    var g10 = pm10 == null ? 0 : pm10 <= 30 ? 0 : pm10 <= 80 ? 1 : pm10 <= 150 ? 2 : 3;
+    var g25 = pm25 == null ? 0 : pm25 <= 15 ? 0 : pm25 <= 35 ? 1 : pm25 <= 75 ? 2 : 3;
+    return Math.max(g10, g25);
+  }
+
+  function applyWeather() {
+    var w = weather;
+    var group = w ? w.group : 'clear';
+    ['clear', 'cloudy', 'rain', 'snow'].forEach(function (g) { body.classList.toggle('w-' + g, g === group); });
+    body.classList.toggle('dust', !!(w && w.dust >= 2));
+    if (!w) {
+      $('wxMain').textContent = '';
+      $('wxSub').textContent = '';
+      return;
+    }
+    $('wxMain').textContent = WX_LABEL[group] + ' ' + Math.round(w.temp) + '°';
+    // 날씨 아래 한마디는 두 가지까지만 짧게 보여줍니다.
+    var bad = w.dust >= 2;
+    var sub;
+    if (group === 'rain') sub = bad ? '우산과 마스크를 챙기세요' : '우산을 챙기세요 · 미세먼지 ' + DUST_LABEL[w.dust];
+    else if (group === 'snow') sub = bad ? '길이 미끄러워요 · 마스크를 챙기세요' : '길이 미끄러워요. 천천히 나가세요';
+    else sub = '미세먼지 ' + DUST_LABEL[w.dust] + (bad ? ' · 마스크를 챙기세요' : '');
+    $('wxSub').textContent = sub;
+  }
+
+  function loadWeather() {
+    if (isTest) {
+      var g = params.get('w') || 'clear';
+      var temps = { clear: 18, cloudy: 15, rain: 12, snow: -2 };
+      weather = { group: WX_LABEL[g] ? g : 'clear', temp: temps[g] != null ? temps[g] : 18, dust: params.get('dust') === 'bad' ? 2 : 0, at: Date.now() };
+      applyWeather();
+      return;
+    }
+    var q = 'latitude=' + S.lat + '&longitude=' + S.lon + '&timezone=Asia%2FSeoul';
+    Promise.all([
+      fetch('https://api.open-meteo.com/v1/forecast?' + q + '&current=temperature_2m,weather_code').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch('https://air-quality-api.open-meteo.com/v1/air-quality?' + q + '&current=pm10,pm2_5').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { return null; })
+    ]).then(function (res) {
+      var cur = res[0].current;
+      var air = res[1] && res[1].current;
+      weather = {
+        group: groupFromCode(cur.weather_code),
+        temp: cur.temperature_2m,
+        dust: air ? dustGrade(air.pm10, air.pm2_5) : 0,
+        at: Date.now()
+      };
+      try { localStorage.setItem(WX_KEY, JSON.stringify(weather)); } catch (e) {}
+      applyWeather();
+    }).catch(function () {
+      // 받지 못하면 마지막 값을 1시간까지 보여주고, 그 뒤에는 날씨 글자만 비웁니다.
+      if (!weather) {
+        try { weather = JSON.parse(localStorage.getItem(WX_KEY)); } catch (e) { weather = null; }
+      }
+      if (weather && Date.now() - weather.at > 60 * 60 * 1000) weather = null;
+      applyWeather();
+    });
+  }
+
+  // ---------- 시계 · 안내판 · 버스 ----------
+  var prevState = null;
+  var busLeaving = false;
+  var busVisible = false;
+  var lastTableKey = '';
+  var loadDay = now().toDateString();
+
+  function renderClock(d) {
+    var f = B.fmt12(d.getHours() * 60 + d.getMinutes());
+    $('clockAmpm').textContent = f.ampm;
+    var parts = f.hm.split(':');
+    var hm = $('clockHm');
+    if (hm.dataset.v !== f.hm) {
+      hm.dataset.v = f.hm;
+      fill(hm, [document.createTextNode(parts[0]), el('span', 'colon', ':'), document.createTextNode(parts[1])]);
+    }
+  }
+
+  function renderTimetable(st) {
+    var key = st.state + '|' + st.index + '|' + Math.floor(st.sec / 60);
+    if (key === lastTableKey) return;
+    lastTableKey = key;
+    var nodes = [el('div', 'lbl first', '오늘 시간표')];
+    var dwell = S.dwell * 60;
+    var amDone = false;
+    var pmDone = false;
+    var allPastAm = st.times.every(function (t) { return t >= 720 || t * 60 + dwell <= st.sec || st.state === 'ended'; });
+    st.times.forEach(function (t, i) {
+      var isPm = t >= 720;
+      if (!isPm && !amDone) { amDone = true; nodes.push(el('div', 'lbl' + (allPastAm && st.state !== 'holiday' ? ' past' : ''), '오전')); }
+      if (isPm && !pmDone) { pmDone = true; nodes.push(el('div', 'lbl pm' + (st.state === 'ended' ? ' past' : ''), '오후')); }
+      var f = B.fmt12(t);
+      var cls = '';
+      if (st.state !== 'holiday') {
+        if (i === st.index) {
+          cls = st.state === 'arrived' ? 'now green' : (st.state === 'coming' || st.state === 'soon') ? 'now' : 'now outline';
+        } else if (t * 60 + dwell <= st.sec) {
+          cls = 'past';
+        }
+      }
+      nodes.push(el('div', cls, f.hm));
+    });
+    fill($('timetable'), nodes);
+    $('count').textContent = '하루 ' + st.times.length + '회';
+  }
+
+  function setBus(x, visible, instant) {
+    var bus = $('bus');
+    bus.classList.toggle('instant', !!instant);
+    bus.classList.toggle('show', visible);
+    bus.style.transform = 'translateX(' + Math.round(x) + 'px)';
+    if (instant) {
+      void bus.offsetWidth;
+      bus.classList.remove('instant');
+    }
+  }
+
+  var START_X = 1560;
+  var STOP_X = 740;
+
+  function renderBus(st) {
+    var onRoad = st.state === 'coming' || st.state === 'soon' || st.state === 'arrived';
+    body.classList.toggle('moving', st.state === 'coming' || st.state === 'soon');
+    body.classList.toggle('fast', st.state === 'soon');
+    if (busLeaving) return;
+    if (prevState === 'arrived' && st.state !== 'arrived') {
+      // 출발: 정류장을 떠나 왼쪽으로 빠져나갑니다.
+      busLeaving = true;
+      var bus = $('bus');
+      bus.classList.add('leaving');
+      bus.style.transform = 'translateX(-520px)';
+      setTimeout(function () {
+        bus.classList.remove('leaving');
+        busLeaving = false;
+        busVisible = false;
+        setBus(2000, false, true);
+      }, 3100);
+      return;
+    }
+    if (!onRoad) {
+      if (busVisible) setBus(2000, false, true);
+      busVisible = false;
+      return;
+    }
+    var x = st.state === 'arrived' ? STOP_X : START_X - st.progress * (START_X - STOP_X);
+    setBus(x, true, !busVisible);
+    busVisible = true;
+  }
+
+  function render() {
+    var d = now();
+    renderClock(d);
+    var st = B.computeState(S, d);
+    var row1 = $('row1');
+    var msg = $('msg');
+    var board = $('board');
+    var status = $('r1status');
+    row1.className = 'grid';
+    msg.className = '';
+    status.className = 'status';
+    board.classList.remove('last');
+    var first = st.times.length ? st.times[0] : 0;
+
+    switch (st.state) {
+      case 'holiday':
+      case 'ended':
+        var nd = st.nextDay;
+        fill($('r1time'), timeParts(first));
+        fill($('r1remain'), [el('div', 'label', nd ? nd.label + ' 첫차' : '')]);
+        fill(status, [document.createTextNode(st.state === 'ended' ? '운행 종료' : '휴무')]);
+        status.classList.add('gray');
+        msg.textContent = (st.state === 'ended' ? '오늘 운행이 끝났습니다. ' : '오늘은 운행하지 않습니다. ') +
+          (nd ? nd.label + ' 첫차는 ' + B.fmt12(first).text + '입니다.' : '');
+        board.classList.add('last');
+        $('row2note').textContent = '';
+        break;
+      case 'arrived':
+        row1.classList.add('green');
+        fill($('r1time'), timeParts(st.times[st.index]));
+        fill($('r1remain'), [el('div', 'word', '도착')]);
+        fill(status, [el('span', 'chip green blink', '탑승하세요')]);
+        msg.textContent = S.stop + ' 앞에 와 있습니다. ' + B.fmt12(st.departMin).text + '에 출발합니다.';
+        msg.className = 'green';
+        break;
+      default:
+        var t = st.times[st.index];
+        fill($('r1time'), timeParts(t));
+        fill($('r1remain'), remainParts(st.remainMin));
+        if (st.state === 'soon') {
+          row1.classList.add('amber');
+          fill(status, [el('span', 'chip amber blink', '곧 도착')]);
+          msg.textContent = S.stop + '에 곧 도착합니다. 지금 정류장으로 나와서 기다리세요.';
+          msg.className = 'amber';
+        } else if (st.state === 'coming') {
+          row1.classList.add('amber');
+          fill(status, [document.createTextNode('오는 중')]);
+          msg.textContent = S.stop + '에 ' + remainWords(st.remainMin) + ' 뒤 도착합니다. ' +
+            (st.ready ? '나갈 준비를 해 주세요.' : '실내에서 편히 기다리세요.');
+        } else {
+          fill(status, [document.createTextNode(st.state === 'before' ? '운행 전' : '대기')]);
+          status.classList.add('gray');
+          msg.textContent = st.state === 'before'
+            ? S.stop + '에 첫차가 ' + B.fmt12(t).text + '에 도착합니다.'
+            : S.stop + '에 ' + B.fmt12(t).text + '에 도착합니다. 실내에서 편히 기다리세요.';
+        }
+    }
+
+    if (st.state !== 'holiday' && st.state !== 'ended') {
+      if (st.next >= 0) {
+        var t2 = st.times[st.next];
+        fill($('r2time'), timeParts(t2));
+        fill($('r2remain'), remainParts(Math.ceil((t2 * 60 - st.sec) / 60)));
+      } else {
+        board.classList.add('last');
+        $('row2note').textContent = '오늘 마지막 버스입니다';
+      }
+    }
+
+    renderTimetable(st);
+    renderBus(st);
+    prevState = st.state;
+
+    // 날짜가 바뀐 뒤 새벽 3시가 지나면 한 번 새로 읽습니다(메모장으로 고친 설정 반영).
+    if (!isTest && d.toDateString() !== loadDay && d.getHours() >= 3) location.reload();
+  }
+
+  applyWeather();
+  loadWeather();
+  setInterval(loadWeather, 10 * 60 * 1000);
+  render();
+  setInterval(render, 1000);
+})();
+</script>
+</body>
+</html>

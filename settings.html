@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동작복지카 안내 화면 설정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sans: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', Consolas, 'Courier New', monospace;
+    --bg: #F2EDE4;
+    --ink: #121110;
+    --ink-2: #5F584D;
+    --line: #D6CFC2;
+    --warn: #8A3B12;
+    --ok: #1F6B3F;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 48px 64px 72px; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; padding-bottom: 24px; border-bottom: 3px solid var(--ink); }
+  .eyebrow { font-size: 16px; font-weight: 500; color: var(--ink-2); letter-spacing: 3px; }
+  h1 { margin: 8px 0 0; font-size: 36px; font-weight: 600; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { height: 52px; padding: 0 24px; border: 2px solid var(--ink); background: transparent; color: var(--ink); font: 600 18px var(--sans); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--ink); color: var(--bg); padding: 0 32px; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #E08A1E; outline-offset: 2px; }
+  .notice { margin-top: 20px; padding: 14px 18px; border: 2px solid var(--ink); font-size: 16px; line-height: 1.6; display: none; }
+  .notice.show { display: block; }
+  .notice.warn { border-color: var(--warn); color: var(--warn); }
+  .notice.ok { border-color: var(--ok); color: var(--ok); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 56px; padding-top: 32px; }
+  section { display: flex; flex-direction: column; gap: 26px; }
+  .sec-title { font-size: 16px; font-weight: 500; color: var(--ink-2); letter-spacing: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .field { display: flex; flex-direction: column; gap: 10px; }
+  .field > label, .field .label { font-size: 17px; font-weight: 500; }
+  .hint { font-size: 15px; color: var(--ink-2); line-height: 1.5; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  input[type=text], input[type=time], input[type=number], select {
+    height: 56px; padding: 0 16px; border: 2px solid var(--ink); background: #FFFFFF; color: var(--ink);
+    font: 500 20px var(--sans); border-radius: 0; min-width: 0;
+  }
+  input[type=time], input[type=number] { font-family: var(--mono); font-size: 22px; }
+  .num-row { display: flex; align-items: center; gap: 12px; }
+  .num-row input { width: 96px; text-align: center; font-weight: 600; }
+  .num-row span { font-size: 18px; color: var(--ink-2); }
+  .days { display: flex; gap: 6px; flex-wrap: wrap; }
+  .days button { width: 52px; height: 52px; border: 2px solid var(--line); background: transparent; color: var(--ink-2); font: 600 18px var(--sans); cursor: pointer; }
+  .days button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+  .time-item { display: flex; }
+  .time-item input { flex: 1; height: 52px; }
+  .time-item button { width: 52px; height: 52px; border: 2px solid var(--ink); border-left: 0; background: transparent; font-size: 22px; cursor: pointer; color: var(--ink); }
+  .add { height: 52px; border: 2px dashed var(--ink); background: transparent; font: 600 17px var(--sans); cursor: pointer; color: var(--ink); }
+  .seg { display: flex; }
+  .seg button { flex: 1; height: 52px; border: 2px solid var(--ink); background: transparent; font: 600 17px var(--sans); cursor: pointer; color: var(--ink); }
+  .seg button + button { border-left: 0; }
+  .seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+  .test-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+  .check input { width: 22px; height: 22px; }
+  .folder { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border: 2px solid var(--line); background: #FBF8F2; }
+  .folder strong { font-weight: 600; }
+  .preview { margin-top: 40px; padding-top: 32px; border-top: 3px solid var(--ink); display: flex; flex-direction: column; gap: 16px; }
+  .preview-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--mono); }
+  .chips .lbl { font-family: var(--sans); font-size: 18px; color: var(--ink-2); margin: 0 4px; }
+  .chips .t { font-size: 20px; font-weight: 500; padding: 8px 14px; border: 2px solid var(--ink); }
+  .chips .t.last { background: var(--ink); color: var(--bg); }
+  .error { color: var(--warn); font-size: 15px; min-height: 0; }
+</style>
+<script>window['설정'] = function (text) { window.__busSettingsText = String(text); };</script>
+<script src="settings.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">동작복지카 안내 화면</div>
+      <h1>설정</h1>
+    </div>
+    <div class="actions">
+      <a class="btn" href="index.html">취소</a>
+      <button type="button" class="btn primary" id="save">저장하고 버스 화면으로</button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" role="status"></div>
+
+  <div class="cols">
+    <section aria-labelledby="sec1">
+      <div class="sec-title" id="sec1">정류장과 시간표</div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="stop">정류장 이름</label>
+          <input id="stop" type="text">
+        </div>
+        <div class="field">
+          <label for="car">차량</label>
+          <input id="car" type="text">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label" id="daysLabel">운행 요일</div>
+        <div class="days" id="days" role="group" aria-labelledby="daysLabel"></div>
+      </div>
+
+      <div class="field">
+        <div class="label">도착 시각</div>
+        <div class="hint" id="timesHint"></div>
+        <div class="times" id="times"></div>
+        <button type="button" class="add" id="addTime">+ 도착 시각 추가</button>
+        <div class="hint">순서는 상관없이 넣으면 됩니다. 저장할 때 시간순으로 정리하고, 같은 시각은 하나로 합칩니다.</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec2">
+      <div class="sec-title" id="sec2">안내 화면</div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="ready">나갈 준비 안내</label>
+          <div class="num-row"><input id="ready" type="number" min="1" max="60"><span>분 전부터</span></div>
+        </div>
+        <div class="field">
+          <label for="soon">나와서 기다리기 (곧 도착)</label>
+          <div class="num-row"><input id="soon" type="number" min="1" max="30"><span>분 전부터</span></div>
+        </div>
+      </div>
+      <div class="hint">어르신이 대기실에서 정류장까지 걸어가는 시간을 생각해 정합니다.</div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="dwell">"탑승하세요" 유지</label>
+          <div class="num-row"><input id="dwell" type="number" min="1" max="30"><span>분 동안</span></div>
+        </div>
+        <div class="field">
+          <label for="approach">버스 그림이 길에 나타나는 때</label>
+          <div class="num-row"><input id="approach" type="number" min="10" max="180" step="5"><span>분 전부터</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">날씨 위치 (위도 · 경도)</div>
+        <div class="pair">
+          <input id="lat" type="text" inputmode="decimal" aria-label="위도">
+          <input id="lon" type="text" inputmode="decimal" aria-label="경도">
+        </div>
+        <div class="hint">기본값은 흑석동입니다. 날씨에 따라 화면 배경이 맑음 · 흐림 · 비 · 눈으로 바뀝니다.</div>
+      </div>
+
+      <div class="field">
+        <div class="label" id="motionLabel">움직임</div>
+        <div class="seg" id="motion" role="group" aria-labelledby="motionLabel">
+          <button type="button" data-v="full">모두 켜기</button>
+          <button type="button" data-v="calm">줄이기</button>
+        </div>
+        <div class="hint">줄이기를 고르면 버스 위치만 바뀌고 흔들림 · 구름 · 비 · 깜빡임은 멈춥니다.</div>
+      </div>
+
+      <div class="field">
+        <div class="label">시험 보기</div>
+        <div class="test-row">
+          <input id="testTime" type="time" value="13:53" aria-label="시험 시각">
+          <select id="testDay" aria-label="시험 요일"></select>
+          <select id="testWx" aria-label="시험 날씨">
+            <option value="clear">맑음</option>
+            <option value="cloudy">흐림</option>
+            <option value="rain">비</option>
+            <option value="snow">눈</option>
+          </select>
+          <label class="check"><input id="testDust" type="checkbox">미세먼지 나쁨</label>
+        </div>
+        <button type="button" class="btn" id="test">이 조건으로 버스 화면 보기</button>
+        <div class="hint">저장하지 않은 지금 입력값으로 보여줍니다. 시험 화면 왼쪽 아래 글자를 누르면 이 페이지로 돌아옵니다.</div>
+      </div>
+
+      <div class="field">
+        <div class="label">설정 파일</div>
+        <div class="folder">
+          <div id="folderState">확인 중</div>
+          <button type="button" class="btn" id="pickFolder">폴더 다시 고르기</button>
+        </div>
+        <div class="hint">저장하면 버스 화면과 같은 폴더의 settings.js에 씁니다. 처음 저장할 때 한 번만 그 폴더를 골라 주세요. 메모장으로 열어서 고쳐도 됩니다.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="preview">
+    <div class="preview-head">
+      <div class="sec-title" style="border: 0; padding: 0">안내 화면 아래 띠 미리보기</div>
+      <div class="hint" id="previewMeta"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var B = window.Busboard;
+  var $ = function (id) { return document.getElementById(id); };
+  var loaded = B.loadSettings();
+  var S = B.clone(loaded.settings);
+
+  // ---------- 알림 ----------
+  function notice(text, kind) {
+    var n = $('notice');
+    n.textContent = text;
+    n.className = 'notice show' + (kind ? ' ' + kind : '');
+  }
+  if (loaded.fileMissing) {
+    notice('settings.js 파일을 찾지 못했습니다. 기본값을 보여줍니다. 저장하면 파일을 새로 만듭니다.', 'warn');
+  } else if (loaded.fileErrors.length) {
+    notice('settings.js에서 확인할 곳이 있습니다. ' + loaded.fileErrors.join(' / '), 'warn');
+  } else if (loaded.source === 'cache') {
+    notice('지난번 저장이 settings.js에 써지지 않아, 이 컴퓨터에 남은 값을 보여줍니다. 다시 저장하면 파일에도 씁니다.', 'warn');
+  }
+
+  // ---------- 입력칸 채우기 ----------
+  $('stop').value = S.stop;
+  $('car').value = S.car;
+  ['ready', 'soon', 'dwell', 'approach'].forEach(function (k) { $(k).value = S[k]; });
+  $('lat').value = S.lat;
+  $('lon').value = S.lon;
+
+  var dayOrder = [1, 2, 3, 4, 5, 6, 0];
+  dayOrder.forEach(function (d) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = B.DAY_NAMES[d];
+    b.dataset.d = d;
+    b.setAttribute('aria-pressed', S.days.indexOf(d) >= 0 ? 'true' : 'false');
+    b.addEventListener('click', function () {
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+      update();
+    });
+    $('days').appendChild(b);
+    var o = document.createElement('option');
+    o.value = d;
+    o.textContent = B.DAY_NAMES[d] + '요일';
+    $('testDay').appendChild(o);
+  });
+  var today = new Date().getDay();
+  $('testDay').value = S.days.indexOf(today) >= 0 ? today : (S.days[0] != null ? S.days[0] : today);
+
+  function setMotion(v) {
+    Array.prototype.forEach.call($('motion').children, function (b) {
+      b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false');
+    });
+  }
+  setMotion(S.motion);
+  $('motion').addEventListener('click', function (e) {
+    if (e.target.dataset && e.target.dataset.v) setMotion(e.target.dataset.v);
+  });
+
+  function addTimeRow(value, focus) {
+    var wrap = document.createElement('div');
+    wrap.className = 'time-item';
+    var input = document.createElement('input');
+    input.type = 'time';
+    input.value = value || '';
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.textContent = '×';
+    function label() {
+      var n = Array.prototype.indexOf.call($('times').children, wrap) + 1;
+      input.setAttribute('aria-label', '도착 시각 ' + n);
+      del.setAttribute('aria-label', (input.value || '빈 칸') + ' 지우기');
+    }
+    input.addEventListener('input', function () { label(); update(); });
+    del.addEventListener('click', function () { wrap.remove(); relabel(); update(); });
+    wrap.appendChild(input);
+    wrap.appendChild(del);
+    $('times').appendChild(wrap);
+    wrap._label = label;
+    label();
+    if (focus) input.focus();
+  }
+  function relabel() {
+    Array.prototype.forEach.call($('times').children, function (w) { w._label(); });
+  }
+  S.times.forEach(function (t) { addTimeRow(t); });
+  $('addTime').addEventListener('click', function () { addTimeRow('', true); update(); });
+
+  ['stop', 'car', 'ready', 'soon', 'dwell', 'approach', 'lat', 'lon'].forEach(function (k) {
+    $(k).addEventListener('input', update);
+  });
+
+  // ---------- 입력값 모으기 ----------
+  function collect() {
+    var errors = [];
+    var s = B.clone(B.DEFAULTS);
+    s.stop = $('stop').value.trim() || B.DEFAULTS.stop;
+    s.car = $('car').value.trim() || B.DEFAULTS.car;
+    s.days = [];
+    Array.prototype.forEach.call($('days').children, function (b) {
+      if (b.getAttribute('aria-pressed') === 'true') s.days.push(parseInt(b.dataset.d, 10));
+    });
+    s.days.sort();
+    var raw = Array.prototype.map.call($('times').querySelectorAll('input'), function (i) { return i.value; }).join(' ');
+    s.times = B.normalizeTimes(raw);
+    if (!s.times.length) errors.push('도착 시각을 하나 이상 넣어 주세요.');
+    if (!s.days.length) errors.push('운행 요일을 하나 이상 골라 주세요.');
+    var limits = { ready: [1, 60, '나갈 준비 안내'], soon: [1, 30, '나와서 기다리기'], dwell: [1, 30, '탑승하세요 유지'], approach: [10, 180, '버스 그림이 나타나는 때'] };
+    Object.keys(limits).forEach(function (k) {
+      var v = parseInt($(k).value, 10);
+      var l = limits[k];
+      if (isNaN(v) || v < l[0] || v > l[1]) errors.push(l[2] + '은(는) ' + l[0] + '~' + l[1] + '분 사이로 넣어 주세요.');
+      else s[k] = v;
+    });
+    if (s.soon >= s.ready) errors.push('나갈 준비 안내는 나와서 기다리기보다 큰 숫자여야 합니다.');
+    var lat = parseFloat($('lat').value);
+    var lon = parseFloat($('lon').value);
+    if (isNaN(lat) || isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) errors.push('날씨 위치는 숫자로 넣어 주세요. 예: 37.5085, 126.9630');
+    else { s.lat = lat; s.lon = lon; }
+    var m = $('motion').querySelector('[aria-pressed=true]');
+    s.motion = m ? m.dataset.v : 'full';
+    return { s: s, errors: errors };
+  }
+
+  // ---------- 미리보기 ----------
+  function update() {
+    var c = collect();
+    var chips = [];
+    var amDone = false;
+    var pmDone = false;
+    c.s.times.forEach(function (t, i) {
+      var min = B.toMin(t);
+      if (min < 720 && !amDone) { amDone = true; chips.push(['lbl', '오전']); }
+      if (min >= 720 && !pmDone) { pmDone = true; chips.push(['lbl', '오후']); }
+      chips.push(['t' + (i === c.s.times.length - 1 ? ' last' : ''), B.fmt12(min).hm + (i === c.s.times.length - 1 ? ' 막차' : '')]);
+    });
+    var box = $('chips');
+    box.textContent = '';
+    chips.forEach(function (c2) {
+      var d = document.createElement('div');
+      d.className = c2[0];
+      d.textContent = c2[1];
+      box.appendChild(d);
+    });
+    $('previewMeta').textContent = c.s.stop + ' · ' + c.s.car + ' · 하루 ' + c.s.times.length + '회';
+    $('timesHint').textContent = '이 정류장에 버스가 오는 시각 · ' + c.s.times.length + '개';
+  }
+  update();
+
+  // ---------- 설정 파일 쓰기 (같은 폴더의 settings.js) ----------
+  function idb() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('busboard', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function idbGet(k) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var q = db.transaction('kv', 'readonly').objectStore('kv').get(k);
+        q.onsuccess = function () { res(q.result); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+  function idbSet(k, v) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(v, k);
+        tx.oncomplete = function () { res(); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+
+  var canWrite = typeof window.showDirectoryPicker === 'function';
+
+  function showFolderState() {
+    if (!canWrite) {
+      $('folderState').textContent = '이 브라우저는 폴더에 직접 쓸 수 없습니다. 저장하면 settings.js를 내려받아 드립니다.';
+      $('pickFolder').style.display = 'none';
+      return;
+    }
+    idbGet('dir').then(function (h) {
+      $('pickFolder').textContent = h ? '폴더 다시 고르기' : '폴더 고르기';
+      if (!h) { $('folderState').textContent = '아직 폴더를 고르지 않았습니다. 처음 저장할 때 고릅니다.'; return; }
+      return h.queryPermission({ mode: 'readwrite' }).then(function (p) {
+        var el = $('folderState');
+        el.textContent = '';
+        var b = document.createElement('strong');
+        b.textContent = h.name;
+        el.appendChild(b);
+        el.appendChild(document.createTextNode(p === 'granted' ? ' 폴더에 저장합니다.' : ' 폴더에 저장합니다. 저장할 때 허락을 한 번 묻습니다.'));
+      });
+    }).catch(function () { $('folderState').textContent = '아직 폴더를 고르지 않았습니다. 처음 저장할 때 고릅니다.'; });
+  }
+  showFolderState();
+
+  function pickFolder() {
+    return window.showDirectoryPicker({ id: 'busboard', mode: 'readwrite' }).then(function (h) {
+      return h.getFileHandle('index.html').then(function () {
+        return idbSet('dir', h).then(function () { return h; });
+      }, function () {
+        throw new Error('wrong-folder');
+      });
+    });
+  }
+  function getFolder() {
+    return idbGet('dir').catch(function () { return null; }).then(function (h) {
+      if (!h) return pickFolder();
+      return h.queryPermission({ mode: 'readwrite' }).then(function (p) {
+        return p === 'granted' ? p : h.requestPermission({ mode: 'readwrite' });
+      }).then(function (p) {
+        return p === 'granted' ? h : pickFolder();
+      });
+    });
+  }
+  function writeFile(text) {
+    return getFolder().then(function (dir) {
+      return dir.getFileHandle('settings.js', { create: true });
+    }).then(function (fh) {
+      return fh.createWritable();
+    }).then(function (w) {
+      return w.write(text).then(function () { return w.close(); });
+    });
+  }
+  function download(text) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript;charset=utf-8' }));
+    a.download = 'settings.js';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  $('pickFolder').addEventListener('click', function () {
+    pickFolder().then(showFolderState, function (e) {
+      if (e && e.message === 'wrong-folder') notice('버스 화면 파일(index.html)이 들어 있는 폴더를 골라 주세요.', 'warn');
+    });
+  });
+
+  // ---------- 저장 ----------
+  var saving = false;
+  $('save').addEventListener('click', function () {
+    if (saving) return;
+    var c = collect();
+    if (c.errors.length) { notice(c.errors.join(' '), 'warn'); return; }
+    var s = c.s;
+    s.savedAt = B.nowStamp();
+    var text = B.serializeFile(s);
+    saving = true;
+    $('save').textContent = '저장하는 중…';
+
+    function done() {
+      B.saveCache(s);
+      location.href = 'index.html';
+    }
+    function fallback(reason) {
+      // 파일에 쓰지 못하면: 이 컴퓨터에 먼저 저장해 버스 화면에 바로 반영하고, 파일은 내려받게 합니다.
+      B.saveCache(s);
+      download(text);
+      saving = false;
+      $('save').textContent = '저장하고 버스 화면으로';
+      notice(reason + ' 내려받은 settings.js를 버스 화면과 같은 폴더에 덮어써 주세요. 이 컴퓨터에는 이미 저장돼 버스 화면에 반영됩니다. ', 'warn');
+      var go = document.createElement('a');
+      go.href = 'index.html';
+      go.className = 'btn';
+      go.style.marginTop = '12px';
+      go.textContent = '버스 화면으로';
+      $('notice').appendChild(document.createElement('br'));
+      $('notice').appendChild(go);
+    }
+
+    if (!canWrite) { fallback('이 브라우저는 폴더에 직접 쓸 수 없습니다.'); return; }
+    writeFile(text).then(done, function (e) {
+      if (e && e.name === 'AbortError') {
+        saving = false;
+        $('save').textContent = '저장하고 버스 화면으로';
+        notice('폴더를 고르지 않아 저장하지 않았습니다. 다시 저장을 누르고 버스 화면 폴더를 골라 주세요.', 'warn');
+        return;
+      }
+      if (e && e.message === 'wrong-folder') {
+        saving = false;
+        $('save').textContent = '저장하고 버스 화면으로';
+        notice('버스 화면 파일(index.html)이 들어 있는 폴더를 골라 주세요. 다시 저장을 누르면 됩니다.', 'warn');
+        return;
+      }
+      fallback('설정 파일에 쓰지 못했습니다.');
+    });
+  });
+
+  // ---------- 시험 보기 ----------
+  $('test').addEventListener('click', function () {
+    var c = collect();
+    if (c.errors.length) { notice(c.errors.join(' '), 'warn'); return; }
+    try { sessionStorage.setItem(B.PREVIEW_KEY, B.serializeBody(c.s)); } catch (e) {}
+    var q = new URLSearchParams({ t: $('testTime').value || '13:53', day: $('testDay').value, w: $('testWx').value });
+    if ($('testDust').checked) q.set('dust', 'bad');
+    location.href = 'index.html?' + q.toString();
+  });
+})();
+</script>
+</body>
+</html>
