@@ -137,8 +137,8 @@
   #count { font-size: 26px; font-weight: 500; color: var(--text-2); }
 
   /* 설정 열기 (오른쪽 아래 구석) */
-  #settingsLink { position: absolute; right: 0; bottom: 0; width: 180px; height: 140px; z-index: 10; }
-  #testBadge { display: none; position: absolute; left: 72px; top: 964px; z-index: 10; background: #121110; color: #F2B134; font-size: 24px; font-weight: 600; padding: 8px 18px; text-decoration: none; }
+  #settingsLink { position: absolute; right: 0; bottom: 0; width: 180px; height: 140px; z-index: 30; }
+  #testBadge { display: none; position: absolute; left: 72px; top: 964px; z-index: 30; background: #121110; color: #F2B134; font-size: 24px; font-weight: 600; padding: 8px 18px; text-decoration: none; }
   body.test #testBadge { display: block; }
 
   @keyframes colon { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .2; } }
@@ -154,6 +154,31 @@
   /* 움직임 줄이기: 버스 위치만 바뀝니다 */
   body.calm .colon, body.calm .blink, body.calm .drift, body.calm #rain, body.calm #snowA, body.calm #snowB,
   body.calm #dash, body.calm #bus img { animation: none !important; }
+
+  /* 뉴스 화면 (버스 안내와 번갈아 표시) */
+  #news { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 20; opacity: 0; visibility: hidden;
+    transition: opacity .7s, visibility 0s linear .7s; color: var(--text);
+    background: linear-gradient(180deg, #1D2831 0%, #2A3944 100%); }
+  #news.show { opacity: 1; visibility: visible; transition: opacity .7s; }
+  #newsClock { position: absolute; left: 72px; top: 44px; display: flex; align-items: baseline; gap: 18px; }
+  #newsAmpm { font-size: 56px; font-weight: 600; color: var(--text-2); }
+  #newsHm { font-size: 120px; font-weight: 600; line-height: 1; font-family: var(--mono); letter-spacing: -5px; }
+  #newsTitle { position: absolute; right: 72px; top: 84px; font-size: 56px; font-weight: 700; color: var(--amber); }
+  #newsList { position: absolute; left: 72px; right: 72px; top: 220px; display: flex; flex-direction: column; gap: 14px; }
+  .nitem { display: flex; align-items: center; gap: 32px; height: 128px; padding: 0 36px; box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.08); border: 2px solid var(--panel-line); border-radius: 18px; }
+  .nnum { flex: none; width: 68px; height: 68px; border-radius: 50%; background: var(--amber); color: #1D2831;
+    font-size: 42px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .ntext { flex: 1; min-width: 0; word-break: keep-all; font-size: 46px; font-weight: 600; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nsrc { flex: none; max-width: 260px; font-size: 28px; font-weight: 500; color: var(--dim);
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #newsBar { position: absolute; left: 0; right: 0; bottom: 0; height: 112px; background: #121110;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 72px; box-sizing: border-box; }
+  #newsNext { font-size: 42px; font-weight: 600; color: var(--amber); }
+  #newsDots { display: flex; gap: 14px; }
+  #newsDots span { width: 18px; height: 18px; border-radius: 50%; background: #4A4640; }
+  #newsDots span.on { background: var(--amber); }
 </style>
 <script>window['설정'] = function (text) { window.__busSettingsText = String(text); };</script>
 <script src="settings.js"></script>
@@ -232,6 +257,12 @@
     <div id="count"></div>
   </div>
 
+  <div id="news">
+    <div id="newsClock"><div id="newsAmpm"></div><div id="newsHm"></div></div>
+    <div id="newsTitle">오늘의 주요 뉴스</div>
+    <div id="newsList"></div>
+    <div id="newsBar"><div id="newsNext"></div><div id="newsDots"></div></div>
+  </div>
   <a id="settingsLink" href="settings.html" aria-label="설정 열기"></a>
   <a id="testBadge" href="settings.html"></a>
 </div>
@@ -476,6 +507,88 @@
     busVisible = true;
   }
 
+
+  // ---------- 뉴스 (10초마다 버스 안내와 번갈아 표시) ----------
+  var NEWS_ON = true;        // false로 바꾸면 뉴스를 쓰지 않고 버스 안내만 보여 줍니다.
+  var NEWS_SEC = 10;         // 버스 안내와 뉴스가 바뀌는 간격(초)
+  var NEWS_LOCK_MIN = 3;     // 버스 도착 이 시간(분) 전부터 출발할 때까지는 뉴스를 보여 주지 않습니다.
+  var NEWS_PER_PAGE = 5;     // 뉴스 화면 한 번에 보여 줄 제목 수
+  var NEWS_DEMO = [
+    { title: '예시 뉴스입니다. 실제 뉴스는 배포된 사이트에서 나옵니다', source: '예시' },
+    { title: '오늘 서울 낮 최고기온 12도, 오후부터 구름이 많겠습니다', source: '예시' },
+    { title: '어르신 교통약자를 위한 복지 차량 운행 확대', source: '예시' },
+    { title: '겨울철 낙상 사고 주의, 빙판길에서는 보폭을 줄여 천천히 걸으세요', source: '예시' },
+    { title: '독감 예방접종 마감 임박, 가까운 병원에서 접종하세요', source: '예시' },
+    { title: '동주민센터 복지 상담 창구 운영 시간 안내', source: '예시' },
+    { title: '국민연금 수급 신청 방법과 필요 서류 정리', source: '예시' }
+  ];
+  var newsItems = [];
+  var newsOkAt = 0;
+  var newsPage = -1;
+
+  function loadNews() {
+    if (!NEWS_ON) return;
+    if (params.get('news') === 'demo') { newsItems = NEWS_DEMO; newsOkAt = Date.now(); newsPage = -1; return; }
+    fetch('/api/news', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        if (j && j.items && j.items.length >= 3) {
+          newsItems = j.items.slice(0, 15);
+          newsOkAt = Date.now();
+          newsPage = -1;
+        }
+      })
+      .catch(function () { /* 못 받으면 이전 뉴스를 쓰고, 계속 못 받으면 버스 안내만 보여 줍니다. */ });
+  }
+
+  function newsLocked(st) {
+    if (st.state === 'arrived') return true;
+    return (st.state === 'coming' || st.state === 'soon') && st.remainSec <= NEWS_LOCK_MIN * 60;
+  }
+
+  function drawNews(page) {
+    var n = newsItems.length;
+    var per = Math.min(NEWS_PER_PAGE, n);
+    var pages = Math.ceil(n / per);
+    var cur = page % pages;
+    var rows = [];
+    for (var i = 0; i < per; i++) {
+      // 마지막 쪽이 비어 보이지 않도록 모자란 칸은 처음 기사부터 이어서 채웁니다.
+      var idx = (cur * per + i) % n;
+      var it = newsItems[idx];
+      var row = el('div', 'nitem');
+      row.appendChild(el('div', 'nnum', String(idx + 1)));
+      row.appendChild(el('div', 'ntext', it.title));
+      if (it.source) row.appendChild(el('div', 'nsrc', it.source));
+      rows.push(row);
+    }
+    fill($('newsList'), rows);
+    var dots = [];
+    for (var k = 0; k < pages; k++) dots.push(el('span', k === cur ? 'on' : ''));
+    fill($('newsDots'), dots);
+  }
+
+  function newsNextText(st) {
+    if (st.state === 'holiday') return '오늘은 운행하지 않습니다';
+    if (st.state === 'ended') return '오늘 운행이 모두 끝났습니다';
+    return '다음 버스 ' + B.fmt12(st.times[st.index]).text + ' · ' + remainWords(st.remainMin) + ' 뒤 도착';
+  }
+
+  function updateNews(d, st) {
+    var fresh = NEWS_ON && newsItems.length >= 3 && (Date.now() - newsOkAt) < 3 * 3600 * 1000;
+    var slot = Math.floor(d.getTime() / (NEWS_SEC * 1000));
+    var show = fresh && !newsLocked(st) && slot % 2 === 1;
+    if (show) {
+      var page = Math.floor(slot / 2);
+      if (page !== newsPage) { drawNews(page); newsPage = page; }
+      var f = B.fmt12(d.getHours() * 60 + d.getMinutes());
+      $('newsAmpm').textContent = f.ampm;
+      $('newsHm').textContent = f.hm;
+      $('newsNext').textContent = newsNextText(st);
+    }
+    $('news').classList.toggle('show', show);
+  }
+
   function render() {
     var d = now();
     renderClock(d);
@@ -547,6 +660,7 @@
 
     renderTimetable(st);
     renderBus(st);
+    updateNews(d, st);
     prevState = st.state;
 
     // 날짜가 바뀐 뒤 새벽 3시가 지나면 한 번 새로 읽습니다(메모장으로 고친 설정 반영).
@@ -556,6 +670,8 @@
   applyWeather();
   loadWeather();
   setInterval(loadWeather, 10 * 60 * 1000);
+  loadNews();
+  setInterval(loadNews, 10 * 60 * 1000);
   render();
   setInterval(render, 1000);
 })();
