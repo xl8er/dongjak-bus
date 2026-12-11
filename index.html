@@ -164,7 +164,10 @@
   #newsAmpm { font-size: 56px; font-weight: 600; color: var(--text-2); }
   #newsHm { font-size: 120px; font-weight: 600; line-height: 1; font-family: var(--mono); letter-spacing: -5px; }
   #newsTitle { position: absolute; right: 72px; top: 84px; font-size: 56px; font-weight: 700; color: var(--amber); }
-  #newsList { position: absolute; left: 72px; right: 72px; top: 220px; display: flex; flex-direction: column; gap: 14px; }
+  #newsList { position: absolute; left: 72px; right: 72px; top: 220px; flex-direction: column; gap: 14px; }
+  .pv { display: none; }
+  #news.v-news #newsList { display: flex; }
+  #newsSub { position: absolute; right: 72px; top: 156px; font-size: 28px; font-weight: 500; color: var(--dim); }
   .nitem { display: flex; align-items: center; gap: 32px; height: 128px; padding: 0 36px; box-sizing: border-box;
     background: rgba(255, 255, 255, 0.08); border: 2px solid var(--panel-line); border-radius: 18px; }
   .nnum { flex: none; width: 68px; height: 68px; border-radius: 50%; background: var(--amber); color: #1D2831;
@@ -179,6 +182,48 @@
   #newsDots { display: flex; gap: 14px; }
   #newsDots span { width: 18px; height: 18px; border-radius: 50%; background: #4A4640; }
   #newsDots span.on { background: var(--amber); }
+
+  #newsBar.ended { background: #7A2B22; }
+  #newsBar.ended #newsNext { color: #FFF3E0; }
+
+  /* 오늘의 운세 */
+  #fortuneGrid { position: absolute; left: 72px; right: 72px; top: 210px; height: 730px;
+    grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 16px; }
+  #news.v-fortune #fortuneGrid { display: grid; }
+  .fcard { box-sizing: border-box; padding: 16px 24px; display: flex; flex-direction: column; justify-content: center; gap: 6px; overflow: hidden;
+    background: rgba(255, 255, 255, 0.08); border: 2px solid var(--panel-line); border-radius: 18px; }
+  .fhead { display: flex; align-items: center; gap: 12px; font-size: 42px; font-weight: 700; }
+  .fico { font-size: 44px; line-height: 1; }
+  .fyears { font-size: 26px; font-weight: 500; color: var(--dim); }
+  .fmsg { font-size: 34px; font-weight: 600; line-height: 1.3; word-break: keep-all; }
+
+  /* 동작구 날씨 */
+  #wxView { position: absolute; left: 72px; right: 72px; top: 200px; height: 740px; flex-direction: column; gap: 20px; }
+  #news.v-weather #wxView { display: flex; }
+  .wrow1 { display: flex; gap: 24px; height: 350px; }
+  .wcard { box-sizing: border-box; padding: 20px 32px; background: rgba(255, 255, 255, 0.08); border: 2px solid var(--panel-line); border-radius: 18px; }
+  .wrow1 .wcard { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .wlabel { font-size: 32px; font-weight: 700; color: var(--amber); }
+  .wbig { display: flex; align-items: center; gap: 24px; }
+  .wico { font-size: 108px; line-height: 1; }
+  .wtemp { font-size: 136px; font-weight: 600; line-height: 1; font-family: var(--mono); letter-spacing: -6px; }
+  .wdesc { font-size: 50px; font-weight: 600; }
+  .wsub { font-size: 34px; font-weight: 500; color: var(--text-2); }
+  .wtemps { font-size: 58px; font-weight: 600; display: flex; gap: 32px; }
+  .hi { color: var(--amber); }
+  .lo { color: #8EC9F0; }
+  .wweek { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .wweekhead { font-size: 32px; font-weight: 700; color: var(--amber); }
+  .wdays { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; }
+  .wday { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px;
+    background: rgba(255, 255, 255, 0.08); border: 2px solid var(--panel-line); border-radius: 18px; }
+  .wday.first { border-color: var(--amber); }
+  .wdn { font-size: 36px; font-weight: 700; }
+  .wdd { font-size: 24px; color: var(--dim); }
+  .wdi { font-size: 56px; line-height: 1.2; }
+  .wdl { font-size: 28px; font-weight: 500; }
+  .wdt { font-size: 38px; font-weight: 600; }
+  .wdp { font-size: 26px; color: var(--text-2); }
 </style>
 <script>window['설정'] = function (text) { window.__busSettingsText = String(text); };</script>
 <script src="settings.js"></script>
@@ -259,8 +304,11 @@
 
   <div id="news">
     <div id="newsClock"><div id="newsAmpm"></div><div id="newsHm"></div></div>
-    <div id="newsTitle">오늘의 주요 뉴스</div>
-    <div id="newsList"></div>
+    <div id="newsTitle"></div>
+    <div id="newsSub"></div>
+    <div id="newsList" class="pv"></div>
+    <div id="fortuneGrid" class="pv"></div>
+    <div id="wxView" class="pv"></div>
     <div id="newsBar"><div id="newsNext"></div><div id="newsDots"></div></div>
   </div>
   <a id="settingsLink" href="settings.html" aria-label="설정 열기"></a>
@@ -508,10 +556,12 @@
   }
 
 
-  // ---------- 뉴스 (10초마다 버스 안내와 번갈아 표시) ----------
-  var NEWS_ON = true;        // false로 바꾸면 뉴스를 쓰지 않고 버스 안내만 보여 줍니다.
-  var NEWS_SEC = 10;         // 버스 안내와 뉴스가 바뀌는 간격(초)
-  var NEWS_LOCK_MIN = 3;     // 버스 도착 이 시간(분) 전부터 출발할 때까지는 뉴스를 보여 주지 않습니다.
+  // ---------- 화면 돌려 보기 (버스 · 뉴스 · 오늘의 운세 · 동작구 날씨) ----------
+  var NEWS_ON = true;        // false로 바꾸면 뉴스 화면을 쓰지 않습니다.
+  var FORTUNE_ON = true;     // false로 바꾸면 오늘의 운세 화면을 쓰지 않습니다.
+  var WEATHER_ON = true;     // false로 바꾸면 동작구 날씨 화면을 쓰지 않습니다.
+  var NEWS_SEC = 10;         // 화면이 바뀌는 간격(초)
+  var NEWS_LOCK_MIN = 3;     // 버스 도착 이 시간(분) 전부터 출발할 때까지는 버스 안내만 보여 줍니다.
   var NEWS_PER_PAGE = 5;     // 뉴스 화면 한 번에 보여 줄 제목 수
   var NEWS_DEMO = [
     { title: '예시 뉴스입니다. 실제 뉴스는 배포된 사이트에서 나옵니다', source: '예시' },
@@ -524,21 +574,135 @@
   ];
   var newsItems = [];
   var newsOkAt = 0;
-  var newsPage = -1;
+  var panelKey = '';
 
   function loadNews() {
     if (!NEWS_ON) return;
-    if (params.get('news') === 'demo') { newsItems = NEWS_DEMO; newsOkAt = Date.now(); newsPage = -1; return; }
+    if (params.get('news') === 'demo') { newsItems = NEWS_DEMO; newsOkAt = Date.now(); panelKey = ''; return; }
     fetch('/api/news', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
         if (j && j.items && j.items.length >= 3) {
           newsItems = j.items.slice(0, 15);
           newsOkAt = Date.now();
-          newsPage = -1;
+          panelKey = '';
         }
       })
-      .catch(function () { /* 못 받으면 이전 뉴스를 쓰고, 계속 못 받으면 버스 안내만 보여 줍니다. */ });
+      .catch(function () { /* 못 받으면 이전 뉴스를 쓰고, 계속 못 받으면 뉴스 화면은 건너뜁니다. */ });
+  }
+
+  // ----- 오늘의 운세 (띠별) -----
+  var ANIMALS = [
+    { n: '쥐', i: '🐭' }, { n: '소', i: '🐮' }, { n: '호랑이', i: '🐯' }, { n: '토끼', i: '🐰' },
+    { n: '용', i: '🐲' }, { n: '뱀', i: '🐍' }, { n: '말', i: '🐴' }, { n: '양', i: '🐑' },
+    { n: '원숭이', i: '🐵' }, { n: '닭', i: '🐔' }, { n: '개', i: '🐶' }, { n: '돼지', i: '🐷' }
+  ];
+  // 36개를 날짜마다 다르게 돌려 가며 씁니다. 개수를 바꾸면 36의 배수가 아닌 경우 같은 문장이 겹칠 수 있습니다.
+  var FORTUNES = [
+    '반가운 소식이 찾아오는 날', '오랜 벗에게 안부를 전해 보세요', '마음이 편안해지는 하루예요', '작은 기쁨이 곳곳에 숨어 있어요',
+    '웃을 일이 하나둘 생겨요', '산책하기 좋은 기운이 가득해요', '따뜻한 차 한 잔이 행운을 불러요', '좋은 이야기를 듣게 되는 날',
+    '뜻밖의 즐거움이 찾아와요', '이웃과 나누는 정이 복이 돼요', '느긋하게 보내면 더 좋아요', '오늘은 마음먹은 대로 풀려요',
+    '가족에게서 기쁜 연락이 와요', '새로운 만남이 반가운 날이에요', '차분한 마음이 복을 불러요', '맛있는 식사가 힘이 되는 날',
+    '하늘을 한번 올려다보세요', '오늘의 미소가 복이 됩니다', '여유로운 걸음이 행운이에요', '좋은 일이 천천히 다가와요',
+    '나눌수록 커지는 기쁨이 있어요', '무엇을 해도 마음이 가벼워요', '고마운 사람이 떠오르는 날', '하루가 순조롭게 흘러가요',
+    '정성껏 한 일이 빛을 봐요', '활기찬 기운이 차오르는 날', '옛 추억이 마음을 데워 줘요', '건강한 웃음이 가득한 하루',
+    '기다리던 일이 잘 풀려요', '함께하면 더 즐거운 날이에요', '마음속 걱정이 가벼워져요', '작은 행운이 따라오는 날',
+    '인사 한마디가 복이 돼요', '평온함 속에 기쁨이 있어요', '오늘은 칭찬받을 일이 생겨요', '소소한 즐거움이 이어져요'
+  ];
+
+  // ----- 동작구 날씨 (현재 · 내일 · 주간) -----
+  var forecast = null;
+  var FC_KEY = 'busboard.forecast';
+  var FC_MAX_AGE = 3 * 3600 * 1000;
+
+  function ymd(d) { return d.getFullYear() + '-' + B.pad(d.getMonth() + 1) + '-' + B.pad(d.getDate()); }
+  function parseYmd(t) { var p = t.split('-'); return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)); }
+  function deg(n) { return Math.round(n) + '°'; }
+
+  function wxInfo(c) {
+    if (c === 0 || c === 1) return { icon: '☀️', label: '맑음' };
+    if (c === 2) return { icon: '⛅', label: '구름 조금' };
+    if (c === 3) return { icon: '☁️', label: '흐림' };
+    if (c === 45 || c === 48) return { icon: '🌫️', label: '안개' };
+    if (c >= 51 && c <= 57) return { icon: '🌦️', label: '이슬비' };
+    if (c >= 61 && c <= 67) return { icon: '🌧️', label: '비' };
+    if (c >= 71 && c <= 77) return { icon: '❄️', label: '눈' };
+    if (c >= 80 && c <= 82) return { icon: '🌦️', label: '소나기' };
+    if (c === 85 || c === 86) return { icon: '🌨️', label: '눈' };
+    if (c >= 95) return { icon: '⛈️', label: '천둥 번개' };
+    return { icon: '☁️', label: '흐림' };
+  }
+
+  function demoForecast() {
+    var codes = [1, 61, 3, 0, 2, 71, 3, 0];
+    var base = now();
+    var days = codes.map(function (c, i) {
+      var dd = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+      return { date: ymd(dd), code: c, max: 12 - i, min: 3 - i, pop: [10, 70, 30, 0, 10, 60, 20, 0][i] };
+    });
+    return { cur: { temp: 9, code: 1 }, days: days, at: Date.now() };
+  }
+
+  function loadForecast() {
+    if (!WEATHER_ON) return;
+    if (isTest || params.get('wx') === 'demo') { forecast = demoForecast(); panelKey = ''; return; }
+    var q = 'latitude=' + S.lat + '&longitude=' + S.lon + '&timezone=Asia%2FSeoul&forecast_days=8' +
+      '&current=temperature_2m,weather_code' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max';
+    fetch('https://api.open-meteo.com/v1/forecast?' + q)
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        var dl = j.daily;
+        var days = dl.time.map(function (t, i) {
+          return { date: t, code: dl.weather_code[i], max: dl.temperature_2m_max[i], min: dl.temperature_2m_min[i], pop: dl.precipitation_probability_max[i] };
+        });
+        forecast = { cur: { temp: j.current.temperature_2m, code: j.current.weather_code }, days: days, at: Date.now() };
+        panelKey = '';
+        try { localStorage.setItem(FC_KEY, JSON.stringify(forecast)); } catch (e) {}
+      })
+      .catch(function () {
+        if (!forecast) { try { forecast = JSON.parse(localStorage.getItem(FC_KEY)); } catch (e) { forecast = null; } }
+      });
+  }
+
+  function forecastTodayIndex(d) {
+    if (!forecast || !forecast.days) return -1;
+    var key = ymd(d);
+    for (var i = 0; i < forecast.days.length; i++) if (forecast.days[i].date === key) return i;
+    return -1;
+  }
+  function weatherReady(d) {
+    if (!forecast || Date.now() - forecast.at > FC_MAX_AGE) return false;
+    var i = forecastTodayIndex(d);
+    return i >= 0 && i + 1 < forecast.days.length;
+  }
+
+  // ----- 화면 순서 -----
+  function newsPageCount() {
+    if (!NEWS_ON || newsItems.length < 3 || Date.now() - newsOkAt > 3 * 3600 * 1000) return 0;
+    var per = Math.min(NEWS_PER_PAGE, newsItems.length);
+    return Math.ceil(newsItems.length / per);
+  }
+
+  // 운행 중:   버스-뉴스1-버스-뉴스2-버스-뉴스3-버스-운세-버스-날씨
+  // 운행 종료: 버스-뉴스1-뉴스2-뉴스3-운세-날씨
+  function buildSequence(ended, d) {
+    var pages = newsPageCount();
+    var wx = WEATHER_ON && weatherReady(d);
+    var bus = { t: 'bus' };
+    var seq = [];
+    var p;
+    if (ended) {
+      seq.push(bus);
+      for (p = 0; p < pages; p++) seq.push({ t: 'news', page: p });
+      if (FORTUNE_ON) seq.push({ t: 'fortune' });
+      if (wx) seq.push({ t: 'weather' });
+    } else {
+      for (p = 0; p < pages; p++) { seq.push(bus); seq.push({ t: 'news', page: p }); }
+      if (FORTUNE_ON) { seq.push(bus); seq.push({ t: 'fortune' }); }
+      if (wx) { seq.push(bus); seq.push({ t: 'weather' }); }
+    }
+    return seq.length < 2 ? [bus] : seq;
   }
 
   function newsLocked(st) {
@@ -546,6 +710,7 @@
     return (st.state === 'coming' || st.state === 'soon') && st.remainSec <= NEWS_LOCK_MIN * 60;
   }
 
+  // ----- 그리기 -----
   function drawNews(page) {
     var n = newsItems.length;
     var per = Math.min(NEWS_PER_PAGE, n);
@@ -566,27 +731,132 @@
     var dots = [];
     for (var k = 0; k < pages; k++) dots.push(el('span', k === cur ? 'on' : ''));
     fill($('newsDots'), dots);
+    $('newsTitle').textContent = '오늘의 주요 뉴스';
+    $('newsSub').textContent = '';
   }
 
-  function newsNextText(st) {
-    if (st.state === 'holiday') return '오늘은 운행하지 않습니다';
-    if (st.state === 'ended') return '오늘 운행이 모두 끝났습니다';
+  function drawFortune(d) {
+    var dayNum = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    var cards = ANIMALS.map(function (a, i) {
+      var years = [];
+      for (var j = 0; j < 6; j++) years.push(('0' + ((1924 + i + 12 * j) % 100)).slice(-2));
+      var c = el('div', 'fcard');
+      var head = el('div', 'fhead');
+      head.appendChild(el('span', 'fico', a.i));
+      head.appendChild(el('span', '', a.n + '띠'));
+      c.appendChild(head);
+      c.appendChild(el('div', 'fyears', years.join('·') + '년생'));
+      c.appendChild(el('div', 'fmsg', FORTUNES[(dayNum * 5 + i * 3) % FORTUNES.length]));
+      return c;
+    });
+    fill($('fortuneGrid'), cards);
+    fill($('newsDots'), []);
+    $('newsTitle').textContent = '오늘의 운세';
+    $('newsSub').textContent = '재미로 보는 띠별 운세입니다';
+  }
+
+  function drawWeather(d) {
+    var idx = forecastTodayIndex(d);
+    var days = forecast.days;
+    var today = days[idx];
+    var tom = days[idx + 1];
+    var pop = function (v) { return v == null ? '' : ' · 강수확률 ' + Math.round(v) + '%'; };
+    var info = wxInfo(forecast.cur ? forecast.cur.code : today.code);
+    var temp = forecast.cur ? forecast.cur.temp : today.max;
+
+    var cur = el('div', 'wcard');
+    cur.appendChild(el('div', 'wlabel', '지금 동작구'));
+    var big = el('div', 'wbig');
+    big.appendChild(el('div', 'wico', info.icon));
+    big.appendChild(el('div', 'wtemp', deg(temp)));
+    big.appendChild(el('div', 'wdesc', info.label));
+    cur.appendChild(big);
+    cur.appendChild(el('div', 'wsub', '오늘 최고 ' + deg(today.max) + ' · 최저 ' + deg(today.min) + pop(today.pop)));
+    if (weather && weather.dust != null) cur.appendChild(el('div', 'wsub', '미세먼지 ' + DUST_LABEL[weather.dust]));
+
+    var ti = wxInfo(tom.code);
+    var tcard = el('div', 'wcard');
+    tcard.appendChild(el('div', 'wlabel', '내일 ' + B.DAY_NAMES[parseYmd(tom.date).getDay()] + '요일'));
+    var tbig = el('div', 'wbig');
+    tbig.appendChild(el('div', 'wico', ti.icon));
+    tbig.appendChild(el('div', 'wdesc', ti.label));
+    tcard.appendChild(tbig);
+    var temps = el('div', 'wtemps');
+    temps.appendChild(el('span', 'lo', '최저 ' + deg(tom.min)));
+    temps.appendChild(el('span', 'hi', '최고 ' + deg(tom.max)));
+    tcard.appendChild(temps);
+    tcard.appendChild(el('div', 'wsub', tom.pop == null ? '' : '비나 눈이 올 확률 ' + Math.round(tom.pop) + '%'));
+
+    var row1 = el('div', 'wrow1');
+    row1.appendChild(cur);
+    row1.appendChild(tcard);
+
+    var week = el('div', 'wweek');
+    week.appendChild(el('div', 'wweekhead', '주간 날씨'));
+    var grid = el('div', 'wdays');
+    for (var i = idx; i < Math.min(days.length, idx + 7); i++) {
+      var dd = days[i];
+      var di = wxInfo(dd.code);
+      var dt = parseYmd(dd.date);
+      var k = i - idx;
+      var card = el('div', k === 0 ? 'wday first' : 'wday');
+      card.appendChild(el('div', 'wdn', k === 0 ? '오늘' : k === 1 ? '내일' : B.DAY_NAMES[dt.getDay()] + '요일'));
+      card.appendChild(el('div', 'wdd', (dt.getMonth() + 1) + '/' + dt.getDate()));
+      card.appendChild(el('div', 'wdi', di.icon));
+      card.appendChild(el('div', 'wdl', di.label));
+      var t = el('div', 'wdt');
+      t.appendChild(el('span', 'hi', deg(dd.max)));
+      t.appendChild(document.createTextNode(' '));
+      t.appendChild(el('span', 'lo', deg(dd.min)));
+      card.appendChild(t);
+      card.appendChild(el('div', 'wdp', dd.pop == null ? '' : '강수 ' + Math.round(dd.pop) + '%'));
+      grid.appendChild(card);
+    }
+    week.appendChild(grid);
+
+    fill($('wxView'), [row1, week]);
+    fill($('newsDots'), []);
+    $('newsTitle').textContent = '동작구 날씨';
+    $('newsSub').textContent = '날씨 자료: Open-Meteo';
+  }
+
+  function barText(st, ended) {
+    if (ended) {
+      var nd = st.nextDay;
+      var first = st.times.length ? B.fmt12(st.times[0]).text : '';
+      return (st.state === 'holiday' ? '오늘은 운행하지 않습니다' : '오늘 운행이 종료되었습니다') +
+        (nd && first ? ' · ' + nd.label + ' 첫차 ' + first : '');
+    }
     return '다음 버스 ' + B.fmt12(st.times[st.index]).text + ' · ' + remainWords(st.remainMin) + ' 뒤 도착';
   }
 
   function updateNews(d, st) {
-    var fresh = NEWS_ON && newsItems.length >= 3 && (Date.now() - newsOkAt) < 3 * 3600 * 1000;
+    var ended = st.state === 'ended' || st.state === 'holiday';
+    var seq = buildSequence(ended, d);
     var slot = Math.floor(d.getTime() / (NEWS_SEC * 1000));
-    var show = fresh && !newsLocked(st) && slot % 2 === 1;
+    var cur = seq[slot % seq.length];
+    var show = cur.t !== 'bus' && !newsLocked(st);
+    var panel = $('news');
     if (show) {
-      var page = Math.floor(slot / 2);
-      if (page !== newsPage) { drawNews(page); newsPage = page; }
+      var key = cur.t + ':' +
+        (cur.t === 'news' ? cur.page + ':' + newsOkAt :
+         cur.t === 'fortune' ? ymd(d) :
+         (forecast ? forecast.at : 0) + ':' + ymd(d) + ':' + (weather ? weather.at : 0));
+      if (key !== panelKey) {
+        if (cur.t === 'news') drawNews(cur.page);
+        else if (cur.t === 'fortune') drawFortune(d);
+        else drawWeather(d);
+        panelKey = key;
+      }
+      panel.classList.remove('v-news', 'v-fortune', 'v-weather');
+      panel.classList.add('v-' + cur.t);
       var f = B.fmt12(d.getHours() * 60 + d.getMinutes());
       $('newsAmpm').textContent = f.ampm;
       $('newsHm').textContent = f.hm;
-      $('newsNext').textContent = newsNextText(st);
+      $('newsNext').textContent = barText(st, ended);
+      $('newsBar').classList.toggle('ended', ended);
     }
-    $('news').classList.toggle('show', show);
+    panel.classList.toggle('show', show);
   }
 
   function render() {
@@ -672,6 +942,8 @@
   setInterval(loadWeather, 10 * 60 * 1000);
   loadNews();
   setInterval(loadNews, 10 * 60 * 1000);
+  loadForecast();
+  setInterval(loadForecast, 30 * 60 * 1000);
   render();
   setInterval(render, 1000);
 })();
