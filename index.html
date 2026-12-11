@@ -235,8 +235,8 @@
   body.night #rain { opacity: 0.5; }
   body.night #haze { background: rgba(150, 130, 80, 0.22); }
   body.night #sun { display: none; }
-  #moon { left: 1370px; top: 40px; width: 120px; height: 120px; border-radius: 999px; background: transparent; display: none;
-    box-shadow: inset -36px 8px 0 0 #F6F1D3, 0 0 70px 22px rgba(246, 241, 211, 0.2); }
+  #moon { left: 1370px; top: 40px; width: 120px; height: 120px; display: none; }
+  #moon svg { display: block; width: 120px; height: 120px; overflow: visible; }
   body.night.w-clear #moon { display: block; }
   #stars { left: 0; top: 0; width: 1920px; height: 880px; display: none; pointer-events: none; animation: twinkle 4s ease-in-out infinite alternate;
     background-image: radial-gradient(circle, #FFFFFF 0 1.5px, rgba(255,255,255,0) 2.5px), radial-gradient(circle, rgba(255,255,255,.8) 0 1px, rgba(255,255,255,0) 2px), radial-gradient(circle, rgba(255,240,200,.9) 0 2px, rgba(255,255,255,0) 3px);
@@ -257,7 +257,7 @@
 <body class="w-clear">
 <div id="stage">
   <div id="sun" class="abs"></div>
-  <div id="moon" class="abs"></div>
+  <div id="moon" class="abs"><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="58" fill="rgba(246, 241, 211, 0.1)"></circle><path id="moonLit" fill="#F6F1D3"></path></svg></div>
   <div id="stars" class="abs"></div>
 
   <div class="cloud a drift" style="left: 820px; top: 112px; width: 240px; height: 80px"><i style="left: 0; bottom: 0; width: 240px; height: 46px"></i><i style="left: 44px; bottom: 18px; width: 76px; height: 76px"></i><i style="left: 112px; bottom: 14px; width: 60px; height: 60px"></i></div>
@@ -626,8 +626,49 @@
     return ms < sunCache.rise || ms >= sunCache.set;
   }
 
+  // 달의 위상(0=삭, 0.25=상현, 0.5=보름, 0.75=하현)을 천문 공식으로 계산합니다.
+  // 해와 달의 황경 차이(각거리)를 구하는 방식이며, 보름·삭 시각이 실제와 몇 시간 안으로 맞습니다.
+  function moonPhase(date) {
+    var rad = Math.PI / 180;
+    var T = (date.valueOf() / 86400000 + 2440587.5 - 2451545.0) / 36525;
+    var sn = function (x) { return Math.sin(x * rad); };
+    var Lp = 218.3164477 + 481267.88123421 * T;
+    var D = 297.8501921 + 445267.1114034 * T;
+    var M = 357.5291092 + 35999.0502909 * T;
+    var Mp = 134.9633964 + 477198.8675055 * T;
+    var F = 93.2720950 + 483202.0175233 * T;
+    var moon = Lp + 6.288774 * sn(Mp) + 1.274027 * sn(2 * D - Mp) + 0.658314 * sn(2 * D) + 0.213618 * sn(2 * Mp) -
+      0.185116 * sn(M) - 0.114332 * sn(2 * F) + 0.058793 * sn(2 * D - 2 * Mp) + 0.057066 * sn(2 * D - M - Mp) +
+      0.053322 * sn(2 * D + Mp) + 0.045758 * sn(2 * D - M);
+    var sun = 280.46646 + 36000.76983 * T + (1.914602 - 0.004817 * T) * sn(M) + 0.019993 * sn(2 * M) + 0.000289 * sn(3 * M);
+    return (((moon - sun) % 360) + 360) % 360 / 360;
+  }
+
+  // 위상에 맞게 밝은 부분의 모양(초승달 · 반달 · 보름달 · 그믐달 ...)을 그립니다. 북반구에서 보이는 방향입니다.
+  var moonKey = '';
+  function drawMoon(d) {
+    var forced = parseFloat(params.get('moon'));
+    var key = isNaN(forced) ? ymd(d) + ':' + d.getHours() : 'f' + forced;
+    if (key === moonKey) return;
+    moonKey = key;
+    var ph = isNaN(forced) ? moonPhase(d) : forced - Math.floor(forced);
+    var R = 58;
+    var waxing = ph < 0.5;
+    var q = waxing ? ph : 1 - ph;                 // 0 ~ 0.5
+    var t = Math.cos(2 * Math.PI * q);            // 1(삭) ~ -1(보름)
+    var rx = R * Math.abs(t);
+    var path = 'M0,' + (-R) + ' A' + R + ',' + R + ' 0 0 1 0,' + R + ' A' + rx.toFixed(2) + ',' + R + ' 0 0 ' + (t > 0 ? 0 : 1) + ' 0,' + (-R) + ' Z';
+    var lit = $('moonLit');
+    lit.setAttribute('d', path);
+    lit.setAttribute('transform', waxing ? '' : 'scale(-1,1)');
+    var frac = (1 - t) / 2;                       // 밝은 비율
+    $('moon').style.filter = 'drop-shadow(0 0 ' + Math.round(8 + 22 * frac) + 'px rgba(246, 241, 211, ' + (0.12 + 0.3 * frac).toFixed(2) + '))';
+  }
+
   function applyNight(d) {
-    body.classList.toggle('night', isNight(d));
+    var night = isNight(d);
+    body.classList.toggle('night', night);
+    if (night) drawMoon(d);
   }
 
   // ---------- 화면 돌려 보기 (버스 · 뉴스 · 오늘의 운세 · 동작구 날씨) ----------
