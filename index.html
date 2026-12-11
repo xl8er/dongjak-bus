@@ -224,6 +224,31 @@
   .wdl { font-size: 28px; font-weight: 500; }
   .wdt { font-size: 38px; font-weight: 600; }
   .wdp { font-size: 26px; color: var(--text-2); }
+
+  /* 밤 (일몰 후 ~ 일출 전): 해 대신 달, 하늘·땅·그림을 어둡게 */
+  body.night { --ink: #F2EDE4; --ink-2: #B9C2DA; --dash: #CFC9BC; --walk: #4A4F5E; --road: #24272D; }
+  body.night.w-clear { --sky-top: #0A1330; --sky-bottom: #22326A; --cloud-a: #3B4B7C; --cloud-b: #2F3E6D; --grass: #2D4A3B; }
+  body.night.w-cloudy { --sky-top: #131B33; --sky-bottom: #2C3753; --cloud-a: #4B5671; --cloud-b: #3C465F; --grass: #2B4437; }
+  body.night.w-rain { --sky-top: #0D1522; --sky-bottom: #222E40; --cloud-a: #3A4656; --cloud-b: #2F3A49; --grass: #25403A; --road: #1D2025; }
+  body.night.w-snow { --sky-top: #19233A; --sky-bottom: #3A4962; --cloud-a: #56637B; --cloud-b: #485568; --grass: #8D9AAF; --walk: #76829A; --road: #363B46; }
+  body.night #snowEdge { background: #A8B3C4; }
+  body.night #rain { opacity: 0.5; }
+  body.night #haze { background: rgba(150, 130, 80, 0.22); }
+  body.night #sun { display: none; }
+  #moon { left: 1370px; top: 40px; width: 120px; height: 120px; border-radius: 999px; background: transparent; display: none;
+    box-shadow: inset -36px 8px 0 0 #F6F1D3, 0 0 70px 22px rgba(246, 241, 211, 0.2); }
+  body.night.w-clear #moon { display: block; }
+  #stars { left: 0; top: 0; width: 1920px; height: 880px; display: none; pointer-events: none; animation: twinkle 4s ease-in-out infinite alternate;
+    background-image: radial-gradient(circle, #FFFFFF 0 1.5px, rgba(255,255,255,0) 2.5px), radial-gradient(circle, rgba(255,255,255,.8) 0 1px, rgba(255,255,255,0) 2px), radial-gradient(circle, rgba(255,240,200,.9) 0 2px, rgba(255,255,255,0) 3px);
+    background-size: 263px 171px, 151px 233px, 397px 289px; background-position: 40px 30px, 100px 90px, 200px 140px; }
+  body.night.w-clear #stars { display: block; }
+  #lamp { left: 330px; top: 745px; width: 420px; height: 215px; display: none; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(255, 214, 120, 0.34) 0%, rgba(255, 214, 120, 0) 70%); }
+  body.night #lamp { display: block; }
+  img.abs, #bus img { transition: filter 1s; }
+  body.night img.abs, body.night #bus img { filter: brightness(0.72) saturate(0.85); }
+  @keyframes twinkle { from { opacity: .6; } to { opacity: 1; } }
+  body.calm #stars { animation: none !important; }
 </style>
 <script>window['설정'] = function (text) { window.__busSettingsText = String(text); };</script>
 <script src="settings.js"></script>
@@ -232,6 +257,8 @@
 <body class="w-clear">
 <div id="stage">
   <div id="sun" class="abs"></div>
+  <div id="moon" class="abs"></div>
+  <div id="stars" class="abs"></div>
 
   <div class="cloud a drift" style="left: 820px; top: 112px; width: 240px; height: 80px"><i style="left: 0; bottom: 0; width: 240px; height: 46px"></i><i style="left: 44px; bottom: 18px; width: 76px; height: 76px"></i><i style="left: 112px; bottom: 14px; width: 60px; height: 60px"></i></div>
   <div class="cloud b drift" style="left: 1130px; top: 170px; width: 150px; height: 52px"><i style="left: 0; bottom: 0; width: 150px; height: 30px"></i><i style="left: 34px; bottom: 12px; width: 50px; height: 50px"></i></div>
@@ -292,6 +319,7 @@
   <img class="abs" src="img/grandma.png" alt="" style="left: 528px; top: 735px; height: 200px">
   <img class="abs" src="img/grandpa.png" alt="" style="left: 612px; top: 739px; height: 196px">
 
+  <div id="lamp" class="abs"></div>
   <div id="bus" class="abs">
     <div id="carLabel">동작복지카 4호</div>
     <img src="img/bus.png" alt="">
@@ -555,6 +583,52 @@
     busVisible = true;
   }
 
+
+  // ---------- 밤 모드 (일몰 후 ~ 일출 전) ----------
+  var NIGHT_ON = true;   // false로 바꾸면 항상 낮 그림으로 보여 줍니다.
+  var sunCache = { key: '', rise: 0, set: 0 };
+
+  // 날짜와 위치(위도·경도)로 일출·일몰 시각을 계산합니다. 인터넷 없이 계산하므로 항상 동작합니다.
+  function sunTimes(d, lat, lon) {
+    var rad = Math.PI / 180, DAY = 86400000, J1970 = 2440588, J2000 = 2451545, J0 = 0.0009;
+    var e = rad * 23.4397;
+    var noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
+    var days = noon.valueOf() / DAY - 0.5 + J1970 - J2000;
+    var lw = rad * -lon, phi = rad * lat;
+    var n = Math.round(days - J0 - lw / (2 * Math.PI));
+    var ds = J0 + lw / (2 * Math.PI) + n;
+    var M = rad * (357.5291 + 0.98560028 * ds);
+    var C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+    var L = M + C + rad * 102.9372 + Math.PI;
+    var dec = Math.asin(Math.sin(L) * Math.sin(e));
+    var jnoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    var h0 = -0.833 * rad;
+    var w = Math.acos((Math.sin(h0) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+    var a = J0 + (w + lw) / (2 * Math.PI) + n;
+    var jset = J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+    var jrise = jnoon - (jset - jnoon);
+    var from = function (j) { return new Date((j + 0.5 - J1970) * DAY); };
+    return { rise: from(jrise), set: from(jset) };
+  }
+
+  function isNight(d) {
+    var force = params.get('night');
+    if (force === '1') return true;
+    if (force === '0') return false;
+    if (!NIGHT_ON) return false;
+    var key = ymd(d);
+    if (sunCache.key !== key) {
+      var t = sunTimes(d, S.lat, S.lon);
+      sunCache = { key: key, rise: t.rise.getTime(), set: t.set.getTime() };
+    }
+    if (isNaN(sunCache.rise) || isNaN(sunCache.set)) return false;
+    var ms = d.getTime();
+    return ms < sunCache.rise || ms >= sunCache.set;
+  }
+
+  function applyNight(d) {
+    body.classList.toggle('night', isNight(d));
+  }
 
   // ---------- 화면 돌려 보기 (버스 · 뉴스 · 오늘의 운세 · 동작구 날씨) ----------
   var NEWS_ON = true;        // false로 바꾸면 뉴스 화면을 쓰지 않습니다.
@@ -930,6 +1004,7 @@
 
     renderTimetable(st);
     renderBus(st);
+    applyNight(d);
     updateNews(d, st);
     prevState = st.state;
 
